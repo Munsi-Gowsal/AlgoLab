@@ -157,7 +157,7 @@ export function PredictionPanel({
                 <option value="">Select...</option>
                 <option value="left">Search left half</option>
                 <option value="right">Search right half</option>
-                <option value="found">Target found</option>
+                <option value="found">Matches target (stop)</option>
                 <option value="not_sure">Not sure</option>
               </select>
             </div>
