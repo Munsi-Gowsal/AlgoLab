@@ -82,8 +82,52 @@ export function TutorPanel({
       aria-label="Binary Search Socratic Tutor"
       className="flex flex-col rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] p-4 transition-colors duration-150"
     >
-      <div className="mb-3 border-b border-[var(--border-subtle)] pb-2.5">
-        <h2 className="text-sm font-semibold text-[var(--text-primary)]">Tutor Session</h2>
+      <div className="mb-3 flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
+        <div>
+          <h2 className="text-base font-bold text-[var(--text-primary)]">
+            Binary Search Tutor
+          </h2>
+          <p className="text-xs text-[var(--text-secondary)]">
+            Step-by-step Socratic trace · Explain your reasoning
+          </p>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <div className="text-right">
+            <span className="inline-block rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--text-primary)]">
+              TURN {view.turnCount}/{view.maxTurns}
+            </span>
+            <p className="mt-0.5 text-[10px] font-medium tracking-wide text-[var(--text-secondary)] uppercase">
+              {view.hintsRemaining} {view.hintsRemaining === 1 ? 'hint' : 'hints'} left
+            </p>
+          </div>
+          <svg
+            viewBox="0 0 36 32"
+            aria-hidden="true"
+            className="hidden h-7 w-8 shrink-0 sm:block"
+          >
+            <polygon
+              points="18,3 32,10 18,17 4,10"
+              fill="var(--accent-bg)"
+              stroke="var(--text-primary)"
+              strokeWidth="1.4"
+              strokeLinejoin="round"
+            />
+            <polygon
+              points="4,10 18,17 18,29 4,22"
+              fill="var(--bg-card)"
+              stroke="var(--text-primary)"
+              strokeWidth="1.4"
+              strokeLinejoin="round"
+            />
+            <polygon
+              points="18,17 32,10 32,22 18,29"
+              fill="var(--accent-primary)"
+              stroke="var(--text-primary)"
+              strokeWidth="1.4"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
       </div>
 
       {/* Conversation thread with aria-live="polite" */}

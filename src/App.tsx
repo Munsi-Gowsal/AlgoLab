@@ -29,7 +29,12 @@ export function App() {
               AL
             </span>
             <div>
-              <h1 className="text-base font-bold text-[var(--text-primary)]">AlgoLAB</h1>
+              <h1 className="flex items-center gap-1 text-base font-bold text-[var(--text-primary)]">
+                <span>Algo</span>
+                <span className="rounded bg-[var(--accent-bg)] px-1.5 py-0.5 text-xs font-bold text-[var(--accent-text)]">
+                  LAB
+                </span>
+              </h1>
               <p className="text-xs text-[var(--text-secondary)]">
                 Binary Search · Teach, Don’t Tell
               </p>

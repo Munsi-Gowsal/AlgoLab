@@ -1,4 +1,4 @@
-import { BookOpen } from 'lucide-react';
+import { BookOpen, FolderOpen } from 'lucide-react';
 import { CONCEPT_CARD } from '../../shared/constants.js';
 import type { RevealedSolution } from '../../shared/types.js';
 
@@ -10,41 +10,71 @@ export function ConceptCard({ solution }: ConceptCardProps) {
   return (
     <aside
       aria-label="Binary Search Concept Card"
-      className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] p-4 transition-colors duration-150"
+      className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] transition-colors duration-150"
     >
-      <div className="mb-3 flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2.5">
-        <BookOpen className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
-        <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-          {CONCEPT_CARD.title}
-        </h2>
+      {/* Sidebar header matching Course panel rhythm */}
+      <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
+        <div className="flex items-center gap-2">
+          <BookOpen className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
+          <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+            {CONCEPT_CARD.title}
+          </h2>
+        </div>
+        <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+          {CONCEPT_CARD.algorithmRules.length} rules
+        </span>
       </div>
 
-      <div className="space-y-3 text-sm text-[var(--text-secondary)]">
-        <div className="rounded-md border border-[var(--border-color)] bg-[var(--bg-secondary)] p-2.5 transition-colors duration-150">
-          <p className="text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
-            Prerequisite
+      <div className="space-y-3 p-4 text-sm text-[var(--text-secondary)]">
+        {/* Highlighted prerequisite pill */}
+        <div className="rounded-md border border-[var(--accent-border)] bg-[var(--accent-bg)] p-2.5 transition-colors duration-150">
+          <div className="flex items-center gap-1.5">
+            <FolderOpen className="h-3.5 w-3.5 shrink-0 text-[var(--accent-text)]" aria-hidden="true" />
+            <p className="text-[11px] font-semibold tracking-wide text-[var(--accent-text)] uppercase">
+              Prerequisite
+            </p>
+          </div>
+          <p className="mt-1 text-xs font-medium text-[var(--text-primary)]">
+            {CONCEPT_CARD.prerequisite}
           </p>
-          <p className="mt-1 text-[var(--text-primary)]">{CONCEPT_CARD.prerequisite}</p>
         </div>
 
+        {/* Structured rule list */}
         <div>
-          <p className="mb-1.5 text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
+          <p className="mb-2 text-[11px] font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
             Core Rules
           </p>
-          <ol className="list-decimal space-y-1.5 pl-4 text-xs leading-relaxed text-[var(--text-primary)]">
+          <ol className="space-y-1.5">
             {CONCEPT_CARD.algorithmRules.map((rule, index) => (
-              <li key={index}>{rule}</li>
+              <li
+                key={index}
+                className="flex items-start gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-secondary)]/55 px-2.5 py-1.5 text-xs leading-relaxed text-[var(--text-primary)] transition-colors duration-150"
+              >
+                <span className="mt-0.5 shrink-0 font-mono text-[11px] font-semibold text-[var(--accent-text)]">
+                  0{index + 1}
+                </span>
+                <span>{rule}</span>
+              </li>
             ))}
           </ol>
         </div>
 
-        <div className="rounded-md border border-[var(--border-color)] bg-[var(--bg-secondary)] p-2.5 text-xs transition-colors duration-150">
-          <p className="font-semibold text-[var(--text-primary)]">Complexity</p>
-          <p className="mt-1 text-[var(--text-secondary)]">Time: {CONCEPT_CARD.complexity.time}</p>
-          <p className="text-[var(--text-secondary)]">Space: {CONCEPT_CARD.complexity.space}</p>
+        <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-medium text-[var(--text-secondary)]">Time</span>
+            <span className="font-mono text-[11px] font-semibold text-[var(--text-primary)]">
+              {CONCEPT_CARD.complexity.time}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-medium text-[var(--text-secondary)]">Space</span>
+            <span className="font-mono text-[11px] font-semibold text-[var(--text-primary)]">
+              {CONCEPT_CARD.complexity.space}
+            </span>
+          </div>
         </div>
 
-        <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+        <p className="border-t border-[var(--border-subtle)] pt-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
           <span className="font-semibold text-[var(--text-primary)]">Extension: </span>
           {CONCEPT_CARD.absentExtension}
         </p>
