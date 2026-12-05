@@ -2,9 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleTutorRequest, resetRateLimiterForTests } from '../api/tutor.js';
 import {
   GeminiTutorModel,
+  runValidatedGeminiTurn,
   type TutorModel,
   type TutorModelRequest,
 } from '../api/_lib/gemini.js';
+import { GeminiOutputSchema } from '../api/_lib/schema.js';
+import { verifyToken } from '../api/_lib/token.js';
 import type { GeminiTutorOutput } from '../api/_lib/stateMachine.js';
 import type { HistoryMessage, TutorView } from '../shared/types.js';
 
@@ -547,7 +550,6 @@ describe('/api/tutor state machine & security', () => {
       .fn<typeof fetch>()
       .mockResolvedValueOnce(new Response('rate limited', { status: 429 }))
       .mockResolvedValueOnce(new Response('rate limited', { status: 429 }))
-      .mockResolvedValueOnce(new Response('rate limited', { status: 429 }))
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
@@ -585,8 +587,8 @@ describe('/api/tutor state machine & security', () => {
       systemInstruction: 'sys',
       userPrompt: 'usr',
     });
-    expect(fetchMock).toHaveBeenCalledTimes(4);
-    expect(String(fetchMock.mock.calls[3][0])).toContain('fallback-lite');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(String(fetchMock.mock.calls[2][0])).toContain('fallback-lite');
     expect((out as GeminiTutorOutput).intent).toBe('help_request');
   });
 
@@ -929,5 +931,142 @@ describe('/api/tutor state machine & security', () => {
     );
     if (!r3.body.ok) throw new Error('Expected ok');
     expect(r3.body.view.summary?.dna.nextStepId).toBe('M2');
+  });
+
+  it('v2.1: M2 mistake on Turn 1 resolves when trace is corrected on Turn 2', async () => {
+    const start = await startRun();
+    const model = new SequenceMockModel([
+      makeGeminiOutput({
+        intent: 'attempt',
+        assessment: 'incorrect',
+        extracted_trace: {
+          initial_low: 0,
+          initial_high: 8,
+          mids: [3],
+          updates: null,
+          final_index: null,
+          inspected_count: null,
+        },
+        misconceptions: [{ id: 'M2', evidence_quote: 'mid is 3' }],
+        hint_candidate: 'Check floor((0 + 8) / 2) again.',
+      }),
+      makeGeminiOutput({
+        intent: 'attempt',
+        assessment: 'correct',
+        extracted_trace: {
+          initial_low: 0,
+          initial_high: 8,
+          mids: [4, 6, 5],
+          updates: [
+            { variable: 'low', value: 5 },
+            { variable: 'high', value: 5 },
+          ],
+          final_index: 5,
+          inspected_count: 3,
+        },
+      }),
+    ]);
+
+    const r1 = await handleTutorRequest(
+      { action: 'submit', token: start.token, history: [], message: 'low=0, high=8, mid is 3' },
+      { model, secret: TEST_SECRET, clientIp: '127.0.0.1' },
+    );
+    if (!r1.body.ok) throw new Error('Expected ok');
+    expect(r1.body.view.misconceptions[0]?.id).toBe('M2');
+    expect(r1.body.view.misconceptions[0]?.resolved).toBeUndefined();
+
+    // Verify signed token stores compact evidence without learner text
+    const verified1 = verifyToken(r1.body.token, TEST_SECRET);
+    expect(verified1.ok).toBe(true);
+    if (verified1.ok) {
+      expect(verified1.payload.evidence.misconceptions).toEqual(['M2']);
+      expect(JSON.stringify(verified1.payload)).not.toContain('mid is 3');
+    }
+
+    const r2 = await handleTutorRequest(
+      {
+        action: 'submit',
+        token: r1.body.token,
+        history: r1.body.history,
+        message: FULL_TRACE_NO_SORT_REASON,
+      },
+      { model, secret: TEST_SECRET, clientIp: '127.0.0.1' },
+    );
+    if (!r2.body.ok) throw new Error('Expected ok');
+    expect(r2.body.view.runStatus).toBe('COMPLETED');
+    expect(r2.body.view.understandingLabel).toBe('Developing');
+    expect(r2.body.view.misconceptions[0]?.resolved).toBe(true);
+    expect(r2.body.view.summary?.dna.needsImprovement).toEqual([]);
+    expect(
+      r2.body.view.summary?.dna.demonstrated.some((d) =>
+        d.includes('corrected after a hint'),
+      ),
+    ).toBe(true);
+    expect(r2.body.view.summary?.dna.nextStepId).toBe('NONE');
+  });
+
+  it('v2.1: Turn 3 empty or injection input completes with FINAL_TURN_EXHAUSTED reveal', async () => {
+    const start1 = await startRun();
+    const model = new SequenceMockModel([]);
+
+    const e1 = await handleTutorRequest(
+      { action: 'submit', token: start1.token, history: [], message: '  \r\n' },
+      { model, secret: TEST_SECRET, clientIp: '127.0.0.1' },
+    );
+    if (!e1.body.ok) throw new Error('Expected ok');
+    expect(e1.body.history[0]?.text).toBe('');
+
+    const e2 = await handleTutorRequest(
+      { action: 'submit', token: e1.body.token, history: e1.body.history, message: '' },
+      { model, secret: TEST_SECRET, clientIp: '127.0.0.1' },
+    );
+    if (!e2.body.ok) throw new Error('Expected ok');
+
+    const e3 = await handleTutorRequest(
+      { action: 'submit', token: e2.body.token, history: e2.body.history, message: '' },
+      { model, secret: TEST_SECRET, clientIp: '127.0.0.1' },
+    );
+    if (!e3.body.ok) throw new Error('Expected ok');
+    expect(e3.body.view.runStatus).toBe('COMPLETED');
+    expect(e3.body.view.completionReason).toBe('FINAL_TURN_EXHAUSTED');
+    expect(e3.body.view.understandingLabel).toBe('Getting Started');
+    expect(e3.body.view.solution?.finalIndex).toBe(5);
+    expect(model.calls.length).toBe(0);
+  });
+
+  it('v2.1: responseSchema sentinel "none" maps to null in Zod and 25s budget skips repair when < 6s remain', async () => {
+    const parsed = GeminiOutputSchema.parse(
+      makeGeminiOutput({
+        claims: {
+          sorted_input_reason: false,
+          sorted_input_quote: null,
+          first_direction: 'none' as unknown as null,
+          stop_rule_claim: null,
+        },
+      }),
+    );
+    expect(parsed.claims.first_direction).toBeNull();
+
+    // When < 6000ms remain after attempt 0, repair retry is skipped
+    let now = 1000;
+    const badModel = new SequenceMockModel([{ bad: 'shape' }, { still: 'bad' }]);
+    await expect(
+      runValidatedGeminiTurn({
+        model: badModel,
+        allowed: {
+          turn: 1,
+          is_final_turn: false,
+          hint_cap: 2,
+          next_hint_level: 1,
+          hint_allowed: true,
+          clarification_available: true,
+        },
+        history: [],
+        currentMessage: 'test',
+        deadlineMs: 5000, // Only 4000ms remaining (< 6000ms)
+        nowFn: () => now,
+      }),
+    ).rejects.toThrow('AI tutor temporarily unavailable');
+    expect(badModel.calls.length).toBe(1);
   });
 });

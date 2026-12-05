@@ -7,6 +7,7 @@ export const MAX_TURNS = 3;
 export const MAX_BODY_BYTES = 16 * 1024;
 export const MAX_MESSAGE_LENGTH = 1500;
 export const TOKEN_TTL_SECONDS = 2 * 60 * 60;
+export const SHOW_SOLUTION_HISTORY_TEXT = '[Requested Solution]';
 
 export const MISCONCEPTION_NAMES: Record<MisconceptionId, string> = {
   M1: 'Sorted-input requirement',

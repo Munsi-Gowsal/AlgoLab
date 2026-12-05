@@ -64,7 +64,7 @@ export function useTutorSession(): UseTutorSessionResult {
     if (res.ok) {
       setToken(res.token);
       setView(res.view);
-      setHistory([]);
+      setHistory(res.history);
       setResponseVersion((v) => v + 1);
     } else {
       setErrorMessage(res.message);
@@ -98,24 +98,9 @@ export function useTutorSession(): UseTutorSessionResult {
         return false;
       }
 
-      const trimmed = message.trim();
-      const nextTurn = res.view.turnCount;
       setToken(res.token);
       setView(res.view);
-      setHistory((prev) => [
-        ...prev,
-        {
-          role: 'learner',
-          text: trimmed,
-          turn: nextTurn,
-          prediction: normalizedPred,
-        },
-        {
-          role: 'tutor',
-          text: res.view.tutorMessage,
-          turn: nextTurn,
-        },
-      ]);
+      setHistory(res.history);
       setResponseVersion((v) => v + 1);
       return true;
     },
@@ -141,23 +126,9 @@ export function useTutorSession(): UseTutorSessionResult {
       return;
     }
 
-    const nextTurn = res.view.turnCount;
     setToken(res.token);
     setView(res.view);
-    setHistory((prev) => [
-      ...prev,
-      {
-        role: 'learner',
-        text: '[Requested Solution]',
-        turn: nextTurn,
-        prediction: null,
-      },
-      {
-        role: 'tutor',
-        text: res.view.tutorMessage,
-        turn: nextTurn,
-      },
-    ]);
+    setHistory(res.history);
     setResponseVersion((v) => v + 1);
   }, [token, view.runStatus, isLoading, history]);
 

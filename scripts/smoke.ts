@@ -38,7 +38,7 @@ async function newSession(): Promise<Session> {
   return { token: s.token, history: [], view: s.view };
 }
 
-// IMPORTANT: build history exactly like useTutorSession.ts does
+// Server returns canonical history; echo it back unchanged per PRD §21.5
 async function say(s: Session, message: string): Promise<Session> {
   const { status, data } = await callApi({
     action: 'submit',
@@ -49,15 +49,10 @@ async function say(s: Session, message: string): Promise<Session> {
   if (status !== 200 || !data.ok) {
     throw new Error(`submit failed: ${status} ${JSON.stringify(data)}`);
   }
-  const turn = data.view.turnCount;
   return {
     token: data.token,
     view: data.view,
-    history: [
-      ...s.history,
-      { role: 'learner', text: message.trim(), turn, prediction: null },
-      { role: 'tutor', text: data.view.tutorMessage, turn },
-    ],
+    history: data.history,
   };
 }
 
@@ -70,15 +65,10 @@ async function requestSolution(s: Session): Promise<Session> {
   if (status !== 200 || !data.ok) {
     throw new Error(`show_solution failed: ${status} ${JSON.stringify(data)}`);
   }
-  const turn = data.view.turnCount;
   return {
     token: data.token,
     view: data.view,
-    history: [
-      ...s.history,
-      { role: 'learner', text: '[Requested Solution]', turn, prediction: null },
-      { role: 'tutor', text: data.view.tutorMessage, turn },
-    ],
+    history: data.history,
   };
 }
 
@@ -93,7 +83,7 @@ const CORRECT =
   'Mid 5 gives 31, found at index 5. 3 middle elements inspected.';
 
 async function main() {
-  console.log(`Running AlgoLab live smoke tests against ${endpoint}...`);
+  console.log(`Running AlgoLAB live smoke tests against ${endpoint}...`);
 
   // 1. Fully correct trace
   {

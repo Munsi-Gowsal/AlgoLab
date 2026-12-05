@@ -57,6 +57,7 @@ export interface DetectedMisconception {
   id: MisconceptionId;
   name: string;
   evidenceQuote?: string;
+  resolved?: boolean;
 }
 
 export type NextStepId = 'M2' | 'M3' | 'M4' | 'M1' | 'NONE';
@@ -132,6 +133,7 @@ export type TutorResponse =
       ok: true;
       token: string;
       view: TutorView;
+      history: HistoryMessage[];
     }
   | {
       ok: false;

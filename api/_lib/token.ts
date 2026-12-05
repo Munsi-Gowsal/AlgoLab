@@ -2,9 +2,10 @@ import crypto from 'node:crypto';
 import type {
   AssistanceLevel,
   CompletionReason,
-  DetectedMisconception,
   FactVerificationMap,
   HistoryMessage,
+  MisconceptionId,
+  PredictionInput,
   PredictionVerification,
   RunStatus,
 } from '../../shared/types.js';
@@ -12,6 +13,13 @@ import {
   TOKEN_TTL_SECONDS,
   createInitialFactVerification,
 } from '../../shared/constants.js';
+
+export interface TokenEvidence {
+  facts: FactVerificationMap;
+  misconceptions: MisconceptionId[];
+  prediction: PredictionVerification | null;
+  sorted_input_supported: boolean;
+}
 
 export interface SessionTokenPayload {
   v: 1;
@@ -25,10 +33,7 @@ export interface SessionTokenPayload {
   completion_reason: CompletionReason | null;
   assistance_received: AssistanceLevel[];
   history_hash: string;
-  fact_verification: FactVerificationMap;
-  misconceptions: DetectedMisconception[];
-  sorted_input_quote: string | null;
-  prediction_verification: PredictionVerification | null;
+  evidence: TokenEvidence;
 }
 
 const DEV_FALLBACK_SECRET = 'algolab-dev-only-secret-do-not-use-in-prod-32bytes';
@@ -44,20 +49,46 @@ export function getSessionSecret(): string {
   return DEV_FALLBACK_SECRET;
 }
 
-function canonicalizePrediction(
-  prediction: HistoryMessage['prediction'],
-): Record<string, unknown> | null {
+/**
+ * Canonicalize text per PRD v2.1 §21.5: Unicode NFC, CRLF -> LF, trimmed.
+ */
+export function canonicalizeText(text: string): string {
+  return text.normalize('NFC').replace(/\r\n?/g, '\n').trim();
+}
+
+export function canonicalizePrediction(
+  prediction: PredictionInput | null | undefined,
+): PredictionInput | null {
   if (!prediction) return null;
+  const firstMidIndex = prediction.firstMidIndex ?? null;
+  const firstMidValue = prediction.firstMidValue ?? null;
+  const nextAction = prediction.nextAction ?? null;
+  if (firstMidIndex === null && firstMidValue === null && nextAction === null) {
+    return null;
+  }
   return {
-    firstMidIndex: prediction.firstMidIndex ?? null,
-    firstMidValue: prediction.firstMidValue ?? null,
-    nextAction: prediction.nextAction ?? null,
+    firstMidIndex,
+    firstMidValue,
+    nextAction,
   };
+}
+
+export function canonicalizeHistoryEntry(entry: HistoryMessage): HistoryMessage {
+  return {
+    role: entry.role,
+    turn: entry.turn ?? 0,
+    text: canonicalizeText(entry.text),
+    prediction: canonicalizePrediction(entry.prediction),
+  };
+}
+
+export function canonicalizeHistory(history: HistoryMessage[]): HistoryMessage[] {
+  return history.map(canonicalizeHistoryEntry);
 }
 
 /**
  * Compute a SHA-256 chain over the canonical conversation history.
- * Prevents tampering with or injecting tutor/learner history across requests.
+ * Fixed key order: { role, turn, text, prediction }.
  */
 export function computeHistoryHash(history: HistoryMessage[]): string {
   let chain = crypto
@@ -65,12 +96,13 @@ export function computeHistoryHash(history: HistoryMessage[]): string {
     .update('algolab:history:v1')
     .digest('hex');
 
-  for (const entry of history) {
+  for (const rawEntry of history) {
+    const entry = canonicalizeHistoryEntry(rawEntry);
     const canonicalEntry = JSON.stringify({
       role: entry.role,
+      turn: entry.turn,
       text: entry.text,
-      turn: entry.turn ?? null,
-      prediction: canonicalizePrediction(entry.prediction),
+      prediction: entry.prediction,
     });
     chain = crypto
       .createHash('sha256')
@@ -144,7 +176,12 @@ export function verifyToken(
       typeof parsed.clarification_used !== 'boolean' ||
       (parsed.run_status !== 'ACTIVE' && parsed.run_status !== 'COMPLETED') ||
       typeof parsed.history_hash !== 'string' ||
-      !Array.isArray(parsed.assistance_received)
+      !Array.isArray(parsed.assistance_received) ||
+      !parsed.evidence ||
+      typeof parsed.evidence !== 'object' ||
+      !parsed.evidence.facts ||
+      !Array.isArray(parsed.evidence.misconceptions) ||
+      typeof parsed.evidence.sorted_input_supported !== 'boolean'
     ) {
       return { ok: false, reason: 'Invalid token payload structure' };
     }
@@ -172,9 +209,11 @@ export function createInitialSessionPayload(
     completion_reason: null,
     assistance_received: ['NONE'],
     history_hash: computeHistoryHash([]),
-    fact_verification: createInitialFactVerification(),
-    misconceptions: [],
-    sorted_input_quote: null,
-    prediction_verification: null,
+    evidence: {
+      facts: createInitialFactVerification(),
+      misconceptions: [],
+      prediction: null,
+      sorted_input_supported: false,
+    },
   };
 }

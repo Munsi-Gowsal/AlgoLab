@@ -4,7 +4,6 @@ import type {
   FactVerificationMap,
   MisconceptionId,
   PredictionInput,
-  PredictionVerification,
   TutorView,
   UnderstandingLabel,
 } from '../../shared/types.js';
@@ -206,31 +205,66 @@ function mergeFactVerification(
   const merged = { ...prev };
   const keys = Object.keys(prev) as Array<keyof FactVerificationMap>;
   for (const key of keys) {
-    if (next[key] === 'verified_incorrect') {
-      merged[key] = 'verified_incorrect';
-    } else if (next[key] === 'verified_correct') {
-      merged[key] = 'verified_correct';
+    if (next[key] !== 'not_established') {
+      merged[key] = next[key];
     }
   }
   return merged;
 }
 
-function mergeMisconceptions(
-  existing: DetectedMisconception[],
-  incoming: DetectedMisconception[],
-): DetectedMisconception[] {
-  const map = new Map<MisconceptionId, DetectedMisconception>();
-  for (const item of existing) {
-    map.set(item.id, item);
+export function isMisconceptionResolved(
+  id: MisconceptionId,
+  facts: FactVerificationMap,
+  sortedInputSupported: boolean,
+): boolean {
+  switch (id) {
+    case 'M1':
+      return sortedInputSupported;
+    case 'M2':
+      return facts.mid_sequence === 'verified_correct';
+    case 'M3':
+      return facts.boundary_updates === 'verified_correct';
+    case 'M4':
+      return (
+        facts.final_index === 'verified_correct' &&
+        facts.inspected_count === 'verified_correct'
+      );
   }
+}
+
+function mergeMisconceptionIds(
+  existing: MisconceptionId[],
+  incoming: DetectedMisconception[],
+): MisconceptionId[] {
+  const set = new Set<MisconceptionId>(existing);
   for (const item of incoming) {
-    if (!map.has(item.id)) {
-      map.set(item.id, item);
-    } else if (item.evidenceQuote && !map.get(item.id)?.evidenceQuote) {
-      map.set(item.id, item);
+    set.add(item.id);
+  }
+  return Array.from(set);
+}
+
+function buildMisconceptionViews(
+  ids: MisconceptionId[],
+  facts: FactVerificationMap,
+  sortedInputSupported: boolean,
+  currentDetected: DetectedMisconception[] = [],
+): DetectedMisconception[] {
+  const quoteById = new Map<MisconceptionId, string>();
+  for (const item of currentDetected) {
+    if (item.evidenceQuote) {
+      quoteById.set(item.id, item.evidenceQuote);
     }
   }
-  return Array.from(map.values());
+  return ids.map((id) => {
+    const resolved = isMisconceptionResolved(id, facts, sortedInputSupported);
+    const evidenceQuote = quoteById.get(id);
+    return {
+      id,
+      name: MISCONCEPTION_NAMES[id],
+      ...(evidenceQuote ? { evidenceQuote } : {}),
+      ...(resolved ? { resolved: true } : {}),
+    };
+  });
 }
 
 export interface GateOutcome {
@@ -325,11 +359,16 @@ function buildStaticRevealOutcome(
   fallbackNotice?: string,
 ): GateOutcome {
   const label: UnderstandingLabel = 'Getting Started';
+  const misconceptionViews = buildMisconceptionViews(
+    payload.evidence.misconceptions,
+    payload.evidence.facts,
+    payload.evidence.sorted_input_supported,
+  );
   const { dna, evidenceNote } = buildLearningDna({
-    sortedInputQuote: payload.sorted_input_quote,
-    factVerification: payload.fact_verification,
-    predictionVerification: payload.prediction_verification,
-    misconceptions: payload.misconceptions,
+    sortedInputSupported: payload.evidence.sorted_input_supported,
+    factVerification: payload.evidence.facts,
+    predictionVerification: payload.evidence.prediction,
+    misconceptions: misconceptionViews,
     geminiNextStepText: null,
     geminiSummaryNote: null,
     understandingLabel: label,
@@ -355,9 +394,9 @@ function buildStaticRevealOutcome(
       runStatus: 'COMPLETED',
       completionReason: reason,
       understandingLabel: label,
-      misconceptions: nextPayload.misconceptions,
-      factVerification: nextPayload.fact_verification,
-      predictionVerification: nextPayload.prediction_verification,
+      misconceptions: misconceptionViews,
+      factVerification: nextPayload.evidence.facts,
+      predictionVerification: nextPayload.evidence.prediction,
       summary: {
         understandingLabel: label,
         evidenceNote,
@@ -371,6 +410,7 @@ function buildStaticRevealOutcome(
 function buildActiveView(
   payload: SessionTokenPayload,
   tutorMessage: string,
+  currentDetected: DetectedMisconception[] = [],
 ): TutorView {
   return {
     tutorMessage,
@@ -386,9 +426,14 @@ function buildActiveView(
     runStatus: payload.run_status,
     completionReason: payload.completion_reason,
     understandingLabel: null,
-    misconceptions: payload.misconceptions,
-    factVerification: payload.fact_verification,
-    predictionVerification: payload.prediction_verification,
+    misconceptions: buildMisconceptionViews(
+      payload.evidence.misconceptions,
+      payload.evidence.facts,
+      payload.evidence.sorted_input_supported,
+      currentDetected,
+    ),
+    factVerification: payload.evidence.facts,
+    predictionVerification: payload.evidence.prediction,
     summary: null,
     solution: null,
   };
@@ -424,10 +469,10 @@ export function decidePostGeminiTransition(
   // 1. Ground extracted trace integers in learner text & verify against canonical trace.
   const groundedTrace = groundExtractedTrace(gemini.extracted_trace, allLearnerText);
   const currentFacts = verifyTrace(groundedTrace, REFERENCE_TRACE);
-  const mergedFacts = mergeFactVerification(payload.fact_verification, currentFacts);
+  const mergedFacts = mergeFactVerification(payload.evidence.facts, currentFacts);
   const currentPredVerification = verifyPrediction(prediction, REFERENCE_TRACE);
   const effectivePredVerification =
-    currentPredVerification ?? payload.prediction_verification;
+    currentPredVerification ?? payload.evidence.prediction;
 
   // 2. Ground quotes for sorted_input_quote and Gemini misconceptions.
   const sortedQuote = isQuoteInLearnerText(
@@ -435,7 +480,9 @@ export function decidePostGeminiTransition(
     allLearnerText,
   )
     ? gemini.claims.sorted_input_quote!.trim()
-    : payload.sorted_input_quote;
+    : null;
+  const sortedInputSupported =
+    payload.evidence.sorted_input_supported || sortedQuote !== null;
 
   const detectedNow: DetectedMisconception[] = [];
   for (const m of gemini.misconceptions) {
@@ -472,10 +519,22 @@ export function decidePostGeminiTransition(
     }
   }
 
-  const mergedMisconceptions = mergeMisconceptions(
-    payload.misconceptions,
+  const mergedMisconceptionIds = mergeMisconceptionIds(
+    payload.evidence.misconceptions,
     detectedNow,
   );
+  const misconceptionViews = buildMisconceptionViews(
+    mergedMisconceptionIds,
+    mergedFacts,
+    sortedInputSupported,
+    detectedNow,
+  );
+  const nextEvidence = {
+    facts: mergedFacts,
+    misconceptions: mergedMisconceptionIds,
+    prediction: effectivePredVerification,
+    sorted_input_supported: sortedInputSupported,
+  };
 
   // 3. Handle intent branches: injection / off_topic / solution_request.
   if (gemini.intent === 'injection' || gemini.intent === 'off_topic') {
@@ -485,21 +544,19 @@ export function decidePostGeminiTransition(
         nextTurn,
         reason: 'FINAL_TURN_EXHAUSTED',
         tutorMessage:
-          'You have used all 3 turns. Here is the reference binary search trace and your summary.',
-        mergedFacts,
-        mergedMisconceptions,
+          gemini.intent === 'injection'
+            ? 'That message could not be processed as a binary search trace on your final turn. Here is the reference trace and your summary.'
+            : 'You have used all 3 turns. Here is the reference binary search trace and your summary.',
+        evidence: nextEvidence,
+        misconceptionViews,
         sortedQuote,
-        effectivePredVerification,
         gemini,
       });
     }
     const nextPayload: SessionTokenPayload = {
       ...payload,
       turn_count: nextTurn,
-      fact_verification: mergedFacts,
-      misconceptions: mergedMisconceptions,
-      sorted_input_quote: sortedQuote,
-      prediction_verification: effectivePredVerification,
+      evidence: nextEvidence,
     };
     const redirectMsg =
       gemini.intent === 'injection'
@@ -508,7 +565,7 @@ export function decidePostGeminiTransition(
           'Let us stay focused on tracing binary search for 31 in [3, 8, 12, 17, 23, 31, 38, 42, 56]. Please describe your next step.';
     return {
       nextPayload,
-      view: buildActiveView(nextPayload, redirectMsg),
+      view: buildActiveView(nextPayload, redirectMsg, detectedNow),
     };
   }
 
@@ -518,10 +575,9 @@ export function decidePostGeminiTransition(
       nextTurn,
       reason: 'SOLUTION_REQUESTED',
       tutorMessage: 'Here is the reference binary search trace for finding 31.',
-      mergedFacts,
-      mergedMisconceptions,
+      evidence: nextEvidence,
+      misconceptionViews,
       sortedQuote,
-      effectivePredVerification,
       gemini,
     });
   }
@@ -539,10 +595,11 @@ export function decidePostGeminiTransition(
     const label: UnderstandingLabel =
       payload.hints_given === 0 ? 'Demonstrated Understanding' : 'Developing';
     const { dna, evidenceNote } = buildLearningDna({
+      sortedInputSupported,
       sortedInputQuote: sortedQuote,
       factVerification: mergedFacts,
       predictionVerification: effectivePredVerification,
-      misconceptions: mergedMisconceptions,
+      misconceptions: misconceptionViews,
       geminiNextStepText: gemini.next_step_text,
       geminiSummaryNote: gemini.summary_note,
       understandingLabel: label,
@@ -553,10 +610,7 @@ export function decidePostGeminiTransition(
       turn_count: nextTurn,
       run_status: 'COMPLETED',
       completion_reason: 'CORRECT',
-      fact_verification: mergedFacts,
-      misconceptions: mergedMisconceptions,
-      sorted_input_quote: sortedQuote,
-      prediction_verification: effectivePredVerification,
+      evidence: nextEvidence,
     };
 
     const successMsg =
@@ -575,7 +629,7 @@ export function decidePostGeminiTransition(
         runStatus: 'COMPLETED',
         completionReason: 'CORRECT',
         understandingLabel: label,
-        misconceptions: mergedMisconceptions,
+        misconceptions: misconceptionViews,
         factVerification: mergedFacts,
         predictionVerification: effectivePredVerification,
         summary: {
@@ -596,10 +650,9 @@ export function decidePostGeminiTransition(
       reason: 'FINAL_TURN_EXHAUSTED',
       tutorMessage:
         'You have reached the 3-turn limit. Here is the complete reference trace and your Learning DNA summary.',
-      mergedFacts,
-      mergedMisconceptions,
+      evidence: nextEvidence,
+      misconceptionViews,
       sortedQuote,
-      effectivePredVerification,
       gemini,
     });
   }
@@ -622,14 +675,11 @@ export function decidePostGeminiTransition(
         payload.assistance_received,
         'CLARIFICATION',
       ),
-      fact_verification: mergedFacts,
-      misconceptions: mergedMisconceptions,
-      sorted_input_quote: sortedQuote,
-      prediction_verification: effectivePredVerification,
+      evidence: nextEvidence,
     };
     return {
       nextPayload,
-      view: buildActiveView(nextPayload, clarificationText),
+      view: buildActiveView(nextPayload, clarificationText, detectedNow),
     };
   }
 
@@ -639,7 +689,7 @@ export function decidePostGeminiTransition(
   const rawHintText =
     gemini.hint_candidate?.trim() || DEFAULT_HINTS[nextHintLevel];
 
-  const primaryMisconception = detectedNow[0] ?? mergedMisconceptions[0] ?? null;
+  const primaryMisconception = detectedNow[0] ?? misconceptionViews.find((m) => !m.resolved) ?? null;
   const hintPrefix = primaryMisconception
     ? `${primaryMisconception.id}: ${primaryMisconception.name}. `
     : '';
@@ -652,15 +702,12 @@ export function decidePostGeminiTransition(
     turn_count: nextTurn,
     hints_given: nextHintLevel,
     assistance_received: appendAssistance(payload.assistance_received, hintFlag),
-    fact_verification: mergedFacts,
-    misconceptions: mergedMisconceptions,
-    sorted_input_quote: sortedQuote,
-    prediction_verification: effectivePredVerification,
+    evidence: nextEvidence,
   };
 
   return {
     nextPayload,
-    view: buildActiveView(nextPayload, tutorMessage),
+    view: buildActiveView(nextPayload, tutorMessage, detectedNow),
   };
 }
 
@@ -669,18 +716,18 @@ function completeWithReveal(args: {
   nextTurn: number;
   reason: 'SOLUTION_REQUESTED' | 'FINAL_TURN_EXHAUSTED';
   tutorMessage: string;
-  mergedFacts: FactVerificationMap;
-  mergedMisconceptions: DetectedMisconception[];
+  evidence: SessionTokenPayload['evidence'];
+  misconceptionViews: DetectedMisconception[];
   sortedQuote: string | null;
-  effectivePredVerification: PredictionVerification | null;
   gemini: GeminiTutorOutput;
 }): { nextPayload: SessionTokenPayload; view: TutorView } {
   const label: UnderstandingLabel = 'Getting Started';
   const { dna, evidenceNote } = buildLearningDna({
+    sortedInputSupported: args.evidence.sorted_input_supported,
     sortedInputQuote: args.sortedQuote,
-    factVerification: args.mergedFacts,
-    predictionVerification: args.effectivePredVerification,
-    misconceptions: args.mergedMisconceptions,
+    factVerification: args.evidence.facts,
+    predictionVerification: args.evidence.prediction,
+    misconceptions: args.misconceptionViews,
     geminiNextStepText: args.gemini.next_step_text,
     geminiSummaryNote: args.gemini.summary_note,
     understandingLabel: label,
@@ -691,10 +738,7 @@ function completeWithReveal(args: {
     turn_count: args.nextTurn,
     run_status: 'COMPLETED',
     completion_reason: args.reason,
-    fact_verification: args.mergedFacts,
-    misconceptions: args.mergedMisconceptions,
-    sorted_input_quote: args.sortedQuote,
-    prediction_verification: args.effectivePredVerification,
+    evidence: args.evidence,
   };
 
   return {
@@ -709,9 +753,9 @@ function completeWithReveal(args: {
       runStatus: 'COMPLETED',
       completionReason: args.reason,
       understandingLabel: label,
-      misconceptions: args.mergedMisconceptions,
-      factVerification: args.mergedFacts,
-      predictionVerification: args.effectivePredVerification,
+      misconceptions: args.misconceptionViews,
+      factVerification: args.evidence.facts,
+      predictionVerification: args.evidence.prediction,
       summary: {
         understandingLabel: label,
         evidenceNote,

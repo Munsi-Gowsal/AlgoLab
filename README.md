@@ -1,8 +1,8 @@
-# AlgoLab — Binary Search Socratic Tutor
+# AlgoLAB — Binary Search Socratic Tutor
 
 **Diagnose. Predict. Verify. Reflect. Teach, Don't Tell.**
 
-AlgoLab is a Gemini-powered Socratic Binary Search tutor that teaches instead of telling. Learners explain how to find `31` in `[3, 8, 12, 17, 23, 31, 38, 42, 56]`; Gemini diagnoses the specific misconception (sorted input, middle index, boundary update, stopping condition) and writes a targeted Socratic hint. A secure serverless backend enforces the three-turn, two-hint, one-clarification limits with a signed session token, so prompt wording is never the only safeguard. Gemini's structured output is validated with Zod, and a deterministic TypeScript validator independently verifies traces and optional predictions, so wrong claims are never shown as verified. Prompt-injection attempts consume a turn without leaking hints or the solution. Each run ends with an understanding label and an evidence-based Learning DNA summary with one next step. The API key stays server-side; no accounts or personal data.
+AlgoLAB is a Gemini-powered Binary Search tutor that teaches instead of telling. Learners explain how to find `31` in `[3, 8, 12, 17, 23, 31, 38, 42, 56]`; Gemini diagnoses the specific misconception (sorted input, middle index, boundary update, stopping condition) and writes a targeted Socratic hint. A secure serverless backend enforces the three-turn, two-hint, one-clarification limits with a signed session token, so prompt wording is never the only safeguard. Gemini's structured output is validated with Zod, and a deterministic TypeScript validator independently verifies traces and optional predictions, so wrong claims are never shown as verified. Prompt-injection attempts consume a turn without leaking hints or the solution. Each run ends with an understanding label and an evidence-based Learning DNA summary with one next step. The API key stays server-side; no accounts or personal data.
 
 ## Tech Stack
 
@@ -39,19 +39,19 @@ Browser (React + Vite)
    │  POST /api/tutor { action, token, history, message, prediction }
    ▼
 Vercel Serverless (/api/tutor.ts)
-   ├─ 1. Gate 1: Body cap (16 KB), rate limit, Zod request check, HMAC token + SHA-256 history_hash
-   ├─ 2. Gate 2: Active run check (turn_count < 3, else HTTP 409)
-   ├─ 3. Gates 3–6: Static Show Solution, empty submit redirect, injection regex veto, plain solution phrase
-   ├─ 4. Gemini Client (/api/_lib/gemini.ts): 12s timeout, 400ms/1200ms backoff, fallback model, Zod + repair retry, leak filter
-   └─ 5. Validator + State Machine (/api/_lib/validator.ts, stateMachine.ts, dna.ts):
-         Grounds integers/quotes -> Verifies trace & prediction -> Decides transition -> Computes label & Learning DNA
+    - 1. Gate 1: Body cap (16 KB), rate limit, Zod request check, HMAC token + SHA-256 history_hash (canonical NFC/LF history)
+    - 2. Gate 2: Active run check (turn_count < 3, else HTTP 409)
+    - 3. Gates 3–6: Static Show Solution, empty submit redirect, injection regex veto, plain solution phrase (Turn 3 ends with reveal)
+    - 4. Gemini Client (/api/_lib/gemini.ts): 25s overall deadline, min(8s, remaining) per call, 400ms retry (>=10s), fallback (>=6s), Zod + repair retry, leak filter
+    - 5. Validator + State Machine (/api/_lib/validator.ts, stateMachine.ts, dna.ts):
+          Grounds integers/quotes -> Verifies trace & prediction -> Resolves corrected gaps -> Computes label & Learning DNA
 ```
 
 ## AI Integration & Prompt Structure
 
 - **System instruction (`/api/_lib/prompt.ts`):** Embeds the official Binary Search Concept Card verbatim, the server-side reference trace for grading, Socratic hint policies (Level 1 smallest nudge vs. Level 2 range narrowing), and explicit untrusted-data framing around `<learner_message>` delimiters.
 - **Structured output (`/api/_lib/schema.ts`):** Gemini returns only `intent`, `assessment`, `extracted_trace`, `claims`, `misconceptions`, and candidate text fields. It has no `hint_number`, `understanding_level`, or `solution` fields.
-- **Resilience:** Calls time out at 12 s via `AbortController`, retry `429`/`500`/`503` with `400 ms` and `1200 ms` backoff, then fall back to `GEMINI_FALLBACK_MODEL`. Schema validation failures trigger one repair retry; leak-filter rejections trigger one regeneration retry. Persistent failures return `AI_UNAVAILABLE` (`503`) without consuming a turn or altering the token.
+- **Resilience:** Calls share a 25 s overall request deadline (`min(8 s, remaining)` per call), retry `429`/`500`/`503` once after `400 ms` (when >= 10 s remain), then fall back to `GEMINI_FALLBACK_MODEL` (when >= 6 s remain). Schema repair and leak-filter regeneration share the same deadline (skipped if < 6 s remain). Persistent failures return `AI_UNAVAILABLE` (`503`) without consuming a turn or altering the token; the client enforces a `35 s` timeout and safe JSON parsing.
 
 ## Interaction Flow & Labels
 

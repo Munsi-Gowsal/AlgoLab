@@ -32,7 +32,10 @@ export const GeminiOutputSchema = z.object({
   claims: z.object({
     sorted_input_reason: z.boolean(),
     sorted_input_quote: z.string().nullable(),
-    first_direction: z.enum(['left', 'right', 'found']).nullable(),
+    first_direction: z
+      .enum(['left', 'right', 'found', 'none'])
+      .nullable()
+      .transform((val) => (val === 'none' ? null : val)),
     stop_rule_claim: z.string().nullable(),
   }),
   misconceptions: z.array(
@@ -124,8 +127,7 @@ export const GEMINI_RESPONSE_SCHEMA = {
         sorted_input_quote: { type: 'STRING', nullable: true },
         first_direction: {
           type: 'STRING',
-          nullable: true,
-          enum: ['left', 'right', 'found'],
+          enum: ['left', 'right', 'found', 'none'],
         },
         stop_rule_claim: { type: 'STRING', nullable: true },
       },

@@ -121,14 +121,26 @@ export function ProgressPanel({
               {misconceptions.map((item) => (
                 <li
                   key={item.id}
-                  className="flex items-start gap-1.5 rounded border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-950"
+                  className={`flex items-start gap-1.5 rounded border px-2.5 py-1.5 text-xs ${
+                    item.resolved
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                      : 'border-amber-300 bg-amber-50 text-amber-950'
+                  }`}
                 >
-                  <AlertCircle
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700"
-                    aria-hidden="true"
-                  />
+                  {item.resolved ? (
+                    <CheckCircle2
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <AlertCircle
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700"
+                      aria-hidden="true"
+                    />
+                  )}
                   <span>
                     <span className="font-semibold">{item.id}:</span> {item.name}
+                    {item.resolved ? ' (corrected)' : ''}
                   </span>
                 </li>
               ))}

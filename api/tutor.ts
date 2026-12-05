@@ -1,17 +1,21 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type {
   HistoryMessage,
-  PredictionInput,
   TutorResponse,
   TutorView,
 } from '../shared/types.js';
 import {
   MAX_BODY_BYTES,
   MAX_TURNS,
+  SHOW_SOLUTION_HISTORY_TEXT,
   createInitialFactVerification,
 } from '../shared/constants.js';
 import { TutorRequestSchema } from './_lib/schema.js';
 import {
+  canonicalizeHistory,
+  canonicalizeHistoryEntry,
+  canonicalizePrediction,
+  canonicalizeText,
   computeHistoryHash,
   createInitialSessionPayload,
   getSessionSecret,
@@ -24,6 +28,7 @@ import {
   evaluatePreGeminiGates,
 } from './_lib/stateMachine.js';
 import {
+  AI_REQUEST_DEADLINE_MS,
   GeminiTutorModel,
   GeminiUnavailableError,
   type TutorModel,
@@ -90,31 +95,13 @@ function buildInitialView(): TutorView {
   };
 }
 
-function normalizePrediction(
-  pred: PredictionInput | undefined,
-): PredictionInput | null {
-  if (!pred) return null;
-  const normalized: PredictionInput = {
-    firstMidIndex: pred.firstMidIndex ?? null,
-    firstMidValue: pred.firstMidValue ?? null,
-    nextAction: pred.nextAction ?? null,
-  };
-  if (
-    normalized.firstMidIndex === null &&
-    normalized.firstMidValue === null &&
-    normalized.nextAction === null
-  ) {
-    return null;
-  }
-  return normalized;
-}
-
 export interface HandleTutorDeps {
   model?: TutorModel;
   secret?: string;
   clientIp?: string;
   nowSeconds?: number;
   nowMs?: number;
+  nowFn?: () => number;
 }
 
 export interface HandleTutorResult {
@@ -126,8 +113,11 @@ export async function handleTutorRequest(
   rawBody: unknown,
   deps: HandleTutorDeps = {},
 ): Promise<HandleTutorResult> {
+  const nowFn = deps.nowFn ?? Date.now;
+  const requestStartMs = deps.nowMs ?? nowFn();
+  const deadlineMs = requestStartMs + AI_REQUEST_DEADLINE_MS;
   const clientIp = deps.clientIp ?? 'unknown';
-  if (!checkRateLimit(clientIp, deps.nowMs)) {
+  if (!checkRateLimit(clientIp, requestStartMs)) {
     return {
       status: 429,
       body: {
@@ -186,6 +176,7 @@ export async function handleTutorRequest(
         ok: true,
         token,
         view: buildInitialView(),
+        history: [],
       },
     };
   }
@@ -204,7 +195,7 @@ export async function handleTutorRequest(
   }
 
   const payload = tokenResult.payload;
-  const history: HistoryMessage[] = reqData.history ?? [];
+  const history: HistoryMessage[] = canonicalizeHistory(reqData.history ?? []);
   const expectedHistoryHash = computeHistoryHash(history);
   if (expectedHistoryHash !== payload.history_hash) {
     return {
@@ -229,14 +220,14 @@ export async function handleTutorRequest(
     };
   }
 
-  const rawMessage = reqData.message ?? '';
-  const normalizedPred = normalizePrediction(reqData.prediction);
+  const canonicalMessage = canonicalizeText(reqData.message ?? '');
+  const normalizedPred = canonicalizePrediction(reqData.prediction);
 
   // Gates 3, 4, 5, 6: Show Solution, empty submit, injection regex, plain solution phrase.
   const preGate = evaluatePreGeminiGates(
     payload,
     reqData.action,
-    rawMessage,
+    canonicalMessage,
     normalizedPred ?? undefined,
     STATIC_SHOW_SOLUTION_NOTICE,
   );
@@ -245,21 +236,22 @@ export async function handleTutorRequest(
     const nextTurn = preGate.nextPayload.turn_count;
     const learnerEntryText =
       reqData.action === 'show_solution'
-        ? '[Requested Solution]'
-        : rawMessage.trim();
+        ? SHOW_SOLUTION_HISTORY_TEXT
+        : canonicalMessage;
     const updatedHistory: HistoryMessage[] = [
       ...history,
-      {
+      canonicalizeHistoryEntry({
         role: 'learner',
+        turn: nextTurn,
         text: learnerEntryText,
-        turn: nextTurn,
         prediction: normalizedPred,
-      },
-      {
+      }),
+      canonicalizeHistoryEntry({
         role: 'tutor',
-        text: preGate.view.tutorMessage,
         turn: nextTurn,
-      },
+        text: preGate.view.tutorMessage,
+        prediction: null,
+      }),
     ];
     const finalizedPayload = {
       ...preGate.nextPayload,
@@ -272,11 +264,12 @@ export async function handleTutorRequest(
         ok: true,
         token: nextToken,
         view: preGate.view,
+        history: updatedHistory,
       },
     };
   }
 
-  // Call Gemini (or injected mock) with schema repair + leak filter retries.
+  // Call Gemini (or injected mock) with 25s deadline, schema repair, and leak filter retries.
   const allowed = computeAllowedContext(payload);
   const model = deps.model ?? new GeminiTutorModel();
 
@@ -285,14 +278,16 @@ export async function handleTutorRequest(
       model,
       allowed,
       history,
-      currentMessage: rawMessage.trim(),
+      currentMessage: canonicalMessage,
       prediction: normalizedPred ?? undefined,
+      deadlineMs,
+      nowFn,
     });
 
     const learnerHistoryText = history
       .filter((h) => h.role === 'learner')
       .map((h) => h.text);
-    const allLearnerText = [...learnerHistoryText, rawMessage.trim()]
+    const allLearnerText = [...learnerHistoryText, canonicalMessage]
       .filter(Boolean)
       .join('\n');
 
@@ -301,23 +296,24 @@ export async function handleTutorRequest(
       allowed,
       gemini: geminiOutput,
       allLearnerText,
-      currentLearnerText: rawMessage.trim(),
+      currentLearnerText: canonicalMessage,
       prediction: normalizedPred ?? undefined,
     });
 
     const updatedHistory: HistoryMessage[] = [
       ...history,
-      {
+      canonicalizeHistoryEntry({
         role: 'learner',
-        text: rawMessage.trim(),
         turn: nextPayload.turn_count,
+        text: canonicalMessage,
         prediction: normalizedPred,
-      },
-      {
+      }),
+      canonicalizeHistoryEntry({
         role: 'tutor',
-        text: view.tutorMessage,
         turn: nextPayload.turn_count,
-      },
+        text: view.tutorMessage,
+        prediction: null,
+      }),
     ];
 
     const finalizedPayload = {
@@ -332,6 +328,7 @@ export async function handleTutorRequest(
         ok: true,
         token: nextToken,
         view,
+        history: updatedHistory,
       },
     };
   } catch (err) {

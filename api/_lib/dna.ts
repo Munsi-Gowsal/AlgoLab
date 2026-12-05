@@ -17,7 +17,8 @@ const DEFAULT_NEXT_STEPS: Record<NextStepId, string> = {
 };
 
 export interface BuildDnaInput {
-  sortedInputQuote: string | null;
+  sortedInputSupported: boolean;
+  sortedInputQuote?: string | null;
   factVerification: FactVerificationMap;
   predictionVerification: PredictionVerification | null;
   misconceptions: DetectedMisconception[];
@@ -27,41 +28,45 @@ export interface BuildDnaInput {
 }
 
 /**
- * Choose next step by gap priority: M2 -> M3 -> M4 -> M1 -> NONE.
+ * Choose next step by unresolved gap priority: M2 -> M3 -> M4 -> M1 -> NONE.
  */
 export function selectNextStepId(
   misconceptions: DetectedMisconception[],
   facts: FactVerificationMap,
   prediction: PredictionVerification | null,
 ): NextStepId {
-  const ids = new Set(misconceptions.map((m) => m.id));
+  const unresolvedIds = new Set(
+    misconceptions.filter((m) => !m.resolved).map((m) => m.id),
+  );
 
   if (
-    ids.has('M2') ||
+    unresolvedIds.has('M2') ||
     facts.mid_sequence === 'verified_incorrect' ||
-    prediction?.firstMidIndex === 'not_correct' ||
-    prediction?.firstMidValue === 'not_correct'
+    (facts.mid_sequence !== 'verified_correct' &&
+      (prediction?.firstMidIndex === 'not_correct' ||
+        prediction?.firstMidValue === 'not_correct'))
   ) {
     return 'M2';
   }
 
   if (
-    ids.has('M3') ||
+    unresolvedIds.has('M3') ||
     facts.boundary_updates === 'verified_incorrect' ||
-    prediction?.nextAction === 'not_correct'
+    (facts.boundary_updates !== 'verified_correct' &&
+      prediction?.nextAction === 'not_correct')
   ) {
     return 'M3';
   }
 
   if (
-    ids.has('M4') ||
+    unresolvedIds.has('M4') ||
     facts.final_index === 'verified_incorrect' ||
     facts.inspected_count === 'verified_incorrect'
   ) {
     return 'M4';
   }
 
-  if (ids.has('M1')) {
+  if (unresolvedIds.has('M1')) {
     return 'M1';
   }
 
@@ -90,9 +95,11 @@ export function buildLearningDna(input: BuildDnaInput): {
   evidenceNote: string;
 } {
   const understands: string[] = [];
-  if (input.sortedInputQuote) {
+  if (input.sortedInputSupported) {
     understands.push(
-      `Explained why sorted input is required ("${input.sortedInputQuote}").`,
+      input.sortedInputQuote
+        ? `Explained why sorted input is required ("${input.sortedInputQuote}").`
+        : 'Explained why sorted input is required.',
     );
   }
 
@@ -119,7 +126,15 @@ export function buildLearningDna(input: BuildDnaInput): {
 
   const needsImprovementSet = new Set<string>();
   for (const misconception of input.misconceptions) {
-    needsImprovementSet.add(`${misconception.id}: ${MISCONCEPTION_NAMES[misconception.id]}`);
+    if (misconception.resolved) {
+      demonstrated.push(
+        `${misconception.id}: ${MISCONCEPTION_NAMES[misconception.id]} — corrected after a hint.`,
+      );
+    } else {
+      needsImprovementSet.add(
+        `${misconception.id}: ${MISCONCEPTION_NAMES[misconception.id]}`,
+      );
+    }
   }
   for (const [key, status] of factEntries) {
     if (status === 'verified_incorrect') {
@@ -127,13 +142,22 @@ export function buildLearningDna(input: BuildDnaInput): {
     }
   }
   if (input.predictionVerification) {
-    if (input.predictionVerification.firstMidIndex === 'not_correct') {
+    if (
+      input.predictionVerification.firstMidIndex === 'not_correct' &&
+      input.factVerification.mid_sequence !== 'verified_correct'
+    ) {
       needsImprovementSet.add('First middle index prediction was not correct.');
     }
-    if (input.predictionVerification.firstMidValue === 'not_correct') {
+    if (
+      input.predictionVerification.firstMidValue === 'not_correct' &&
+      input.factVerification.mid_sequence !== 'verified_correct'
+    ) {
       needsImprovementSet.add('First middle value prediction was not correct.');
     }
-    if (input.predictionVerification.nextAction === 'not_correct') {
+    if (
+      input.predictionVerification.nextAction === 'not_correct' &&
+      input.factVerification.boundary_updates !== 'verified_correct'
+    ) {
       needsImprovementSet.add('First search direction prediction was not correct.');
     }
   }

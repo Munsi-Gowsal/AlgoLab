@@ -26,7 +26,7 @@ export function App() {
               AL
             </span>
             <div>
-              <h1 className="text-base font-bold text-slate-900">AlgoLab</h1>
+              <h1 className="text-base font-bold text-slate-900">AlgoLAB</h1>
               <p className="text-xs text-slate-600">
                 Binary Search · Teach, Don’t Tell
               </p>
