@@ -1,11 +1,13 @@
-import { RotateCcw } from 'lucide-react';
+import { Moon, RotateCcw, Sun } from 'lucide-react';
 import { useTutorSession } from './hooks/useTutorSession.js';
+import { useTheme } from './hooks/useTheme.js';
 import { PracticeStrip } from './components/PracticeStrip.js';
 import { ConceptCard } from './components/ConceptCard.js';
 import { TutorPanel } from './components/TutorPanel.js';
 import { ProgressPanel } from './components/ProgressPanel.js';
 
 export function App() {
+  const { theme, toggleTheme } = useTheme();
   const {
     view,
     history,
@@ -18,16 +20,16 @@ export function App() {
   } = useTutorSession();
 
   return (
-    <div className="min-h-screen bg-stone-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
+    <div className="min-h-screen bg-[var(--bg-main)] text-[var(--text-primary)] transition-colors duration-150">
+      <header className="border-b border-[var(--border-color)] bg-[var(--bg-card)] transition-colors duration-150">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-blue-600 text-sm font-bold text-white">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-[var(--accent-primary)] text-sm font-bold text-[var(--text-on-accent)] transition-colors duration-150">
               AL
             </span>
             <div>
-              <h1 className="text-base font-bold text-slate-900">AlgoLAB</h1>
-              <p className="text-xs text-slate-600">
+              <h1 className="text-base font-bold text-[var(--text-primary)]">AlgoLAB</h1>
+              <p className="text-xs text-[var(--text-secondary)]">
                 Binary Search · Teach, Don’t Tell
               </p>
             </div>
@@ -35,10 +37,10 @@ export function App() {
 
           <div className="flex items-center gap-3">
             <span
-              className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+              className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors duration-150 ${
                 view.runStatus === 'ACTIVE'
-                  ? 'border-blue-200 bg-blue-50 text-blue-800'
-                  : 'border-slate-300 bg-stone-100 text-slate-800'
+                  ? 'border-[var(--accent-border)] bg-[var(--accent-bg)] text-[var(--accent-text)]'
+                  : 'border-[var(--border-color)] bg-[var(--bg-secondary)] text-[var(--text-primary)]'
               }`}
             >
               {view.runStatus === 'ACTIVE' ? 'Run Active' : 'Run Completed'}
@@ -48,10 +50,24 @@ export function App() {
               type="button"
               disabled={isLoading}
               onClick={() => void startNewRun()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-secondary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)] focus:ring-offset-2 focus:ring-offset-[var(--bg-card)] disabled:opacity-60"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               Start New Run
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-secondary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)] focus:ring-offset-2 focus:ring-offset-[var(--bg-card)]"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
             </button>
           </div>
         </div>

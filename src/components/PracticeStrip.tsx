@@ -4,11 +4,11 @@ export function PracticeStrip() {
   return (
     <section
       aria-label="Practice problem array and target"
-      className="sticky top-0 z-20 border-b border-slate-200 bg-white py-3 shadow-xs"
+      className="sticky top-0 z-20 border-b border-[var(--border-color)] bg-[var(--bg-card)] py-3 shadow-xs transition-colors duration-150"
     >
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold tracking-wide text-slate-600 uppercase">
+          <span className="text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
             Array
           </span>
           <div
@@ -20,12 +20,12 @@ export function PracticeStrip() {
               <div
                 key={index}
                 role="listitem"
-                className="flex flex-col items-center rounded border border-slate-200 bg-stone-50 px-2 py-1"
+                className="flex flex-col items-center rounded border border-[var(--border-color)] bg-[var(--bg-secondary)] px-2 py-1 transition-colors duration-150"
               >
-                <span className="font-mono text-sm font-semibold text-slate-900">
+                <span className="font-mono text-sm font-semibold text-[var(--text-primary)]">
                   {value}
                 </span>
-                <span className="font-mono text-[11px] text-slate-500">
+                <span className="font-mono text-[11px] text-[var(--text-secondary)]">
                   idx {index}
                 </span>
               </div>
@@ -33,11 +33,11 @@ export function PracticeStrip() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-1.5">
-          <span className="text-xs font-semibold tracking-wide text-blue-800 uppercase">
+        <div className="flex items-center gap-2 rounded-md border border-[var(--accent-border)] bg-[var(--accent-bg)] px-3 py-1.5 transition-colors duration-150">
+          <span className="text-xs font-semibold tracking-wide text-[var(--accent-text)] uppercase">
             Target
           </span>
-          <span className="font-mono text-base font-bold text-blue-900">
+          <span className="font-mono text-base font-bold text-[var(--accent-text)]">
             {PRACTICE_TARGET}
           </span>
         </div>

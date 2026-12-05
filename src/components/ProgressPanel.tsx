@@ -27,23 +27,23 @@ interface ProgressPanelProps {
 function FactBadge({ status }: { status: FactStatus }) {
   if (status === 'verified_correct') {
     return (
-      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-800">
-        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--status-success-text)]">
+        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--status-success-icon)]" aria-hidden="true" />
         Verified
       </span>
     );
   }
   if (status === 'verified_incorrect') {
     return (
-      <span className="inline-flex items-center gap-1 text-xs font-medium text-red-800">
-        <XCircle className="h-3.5 w-3.5 shrink-0 text-red-700" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--status-error-text)]">
+        <XCircle className="h-3.5 w-3.5 shrink-0 text-[var(--status-error-icon)]" aria-hidden="true" />
         Not correct
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-600">
-      <MinusCircle className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+    <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-secondary)]">
+      <MinusCircle className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
       Not established
     </span>
   );
@@ -63,11 +63,11 @@ export function ProgressPanel({
   return (
     <aside
       aria-label="Learning Progress"
-      className="rounded-lg border border-slate-200 bg-white p-4"
+      className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] p-4 transition-colors duration-150"
     >
       {/* Mobile compact summary bar */}
       <div className="flex items-center justify-between lg:hidden">
-        <p className="text-sm font-semibold text-slate-900">
+        <p className="text-sm font-semibold text-[var(--text-primary)]">
           Turn {turnCount} of {maxTurns} · {hintsRemaining}{' '}
           {hintsRemaining === 1 ? 'hint' : 'hints'} left
         </p>
@@ -75,7 +75,7 @@ export function ProgressPanel({
           type="button"
           onClick={() => setMobileExpanded((prev) => !prev)}
           aria-expanded={mobileExpanded}
-          className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600"
+          className="inline-flex items-center gap-1 rounded border border-[var(--border-color)] bg-[var(--bg-card)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-secondary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
         >
           Details
           {mobileExpanded ? (
@@ -87,54 +87,54 @@ export function ProgressPanel({
       </div>
 
       <div className={`${mobileExpanded ? 'mt-4 block' : 'hidden'} lg:block`}>
-        <h2 className="hidden border-b border-slate-100 pb-2.5 text-sm font-semibold text-slate-900 lg:block">
+        <h2 className="hidden border-b border-[var(--border-subtle)] pb-2.5 text-sm font-semibold text-[var(--text-primary)] lg:block">
           Learning Progress
         </h2>
 
         <dl className="mt-3 grid grid-cols-2 gap-2 text-xs lg:grid-cols-1">
-          <div className="flex items-center justify-between rounded border border-slate-200 bg-stone-50 px-2.5 py-2">
-            <dt className="text-slate-600">Turns</dt>
-            <dd className="font-semibold text-slate-900">
+          <div className="flex items-center justify-between rounded border border-[var(--border-color)] bg-[var(--bg-secondary)] px-2.5 py-2 transition-colors duration-150">
+            <dt className="text-[var(--text-secondary)]">Turns</dt>
+            <dd className="font-semibold text-[var(--text-primary)]">
               {turnCount} of {maxTurns}
             </dd>
           </div>
-          <div className="flex items-center justify-between rounded border border-slate-200 bg-stone-50 px-2.5 py-2">
-            <dt className="text-slate-600">Hints left</dt>
-            <dd className="font-semibold text-slate-900">{hintsRemaining}</dd>
+          <div className="flex items-center justify-between rounded border border-[var(--border-color)] bg-[var(--bg-secondary)] px-2.5 py-2 transition-colors duration-150">
+            <dt className="text-[var(--text-secondary)]">Hints left</dt>
+            <dd className="font-semibold text-[var(--text-primary)]">{hintsRemaining}</dd>
           </div>
-          <div className="col-span-2 flex items-center justify-between rounded border border-slate-200 bg-stone-50 px-2.5 py-2 lg:col-span-1">
-            <dt className="text-slate-600">Clarification (Turn 1)</dt>
-            <dd className="font-semibold text-slate-900">
+          <div className="col-span-2 flex items-center justify-between rounded border border-[var(--border-color)] bg-[var(--bg-secondary)] px-2.5 py-2 transition-colors duration-150 lg:col-span-1">
+            <dt className="text-[var(--text-secondary)]">Clarification (Turn 1)</dt>
+            <dd className="font-semibold text-[var(--text-primary)]">
               {clarificationUsed ? 'Used' : turnCount === 0 ? 'Available' : 'Not used'}
             </dd>
           </div>
         </dl>
 
         <div className="mt-4">
-          <h3 className="text-xs font-semibold tracking-wide text-slate-600 uppercase">
+          <h3 className="text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
             Detected Misconceptions
           </h3>
           {misconceptions.length === 0 ? (
-            <p className="mt-1.5 text-xs text-slate-600">None detected yet.</p>
+            <p className="mt-1.5 text-xs text-[var(--text-secondary)]">None detected yet.</p>
           ) : (
             <ul className="mt-2 space-y-1.5">
               {misconceptions.map((item) => (
                 <li
                   key={item.id}
-                  className={`flex items-start gap-1.5 rounded border px-2.5 py-1.5 text-xs ${
+                  className={`flex items-start gap-1.5 rounded border px-2.5 py-1.5 text-xs transition-colors duration-150 ${
                     item.resolved
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                      : 'border-amber-300 bg-amber-50 text-amber-950'
+                      ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success-text)]'
+                      : 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]'
                   }`}
                 >
                   {item.resolved ? (
                     <CheckCircle2
-                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700"
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--status-success-icon)]"
                       aria-hidden="true"
                     />
                   ) : (
                     <AlertCircle
-                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700"
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--status-warning-icon)]"
                       aria-hidden="true"
                     />
                   )}
@@ -149,16 +149,16 @@ export function ProgressPanel({
         </div>
 
         <div className="mt-4">
-          <h3 className="text-xs font-semibold tracking-wide text-slate-600 uppercase">
+          <h3 className="text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
             Fact Verification
           </h3>
           <ul className="mt-2 space-y-1.5">
             {factEntries.map(([key, status]) => (
               <li
                 key={key}
-                className="flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5 text-xs last:border-b-0"
+                className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-1.5 text-xs last:border-b-0"
               >
-                <span className="text-slate-700">{FACT_LABELS[key]}</span>
+                <span className="text-[var(--text-primary)]">{FACT_LABELS[key]}</span>
                 <FactBadge status={status} />
               </li>
             ))}

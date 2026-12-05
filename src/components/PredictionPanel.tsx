@@ -24,23 +24,23 @@ interface PredictionPanelProps {
 function PredictionBadge({ status }: { status: PredictionVerificationStatus }) {
   if (status === 'verified_correct') {
     return (
-      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-800">
-        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--status-success-text)]">
+        <CheckCircle2 className="h-3.5 w-3.5 text-[var(--status-success-icon)]" aria-hidden="true" />
         Verified correct
       </span>
     );
   }
   if (status === 'not_correct') {
     return (
-      <span className="inline-flex items-center gap-1 text-xs font-medium text-red-800">
-        <XCircle className="h-3.5 w-3.5 text-red-700" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--status-error-text)]">
+        <XCircle className="h-3.5 w-3.5 text-[var(--status-error-icon)]" aria-hidden="true" />
         Not correct
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-600">
-      <MinusCircle className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+    <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-secondary)]">
+      <MinusCircle className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
       Not checked
     </span>
   );
@@ -62,25 +62,25 @@ export function PredictionPanel({
   };
 
   return (
-    <div className="rounded-md border border-slate-200 bg-stone-50">
+    <div className="rounded-md border border-[var(--border-color)] bg-[var(--bg-secondary)] transition-colors duration-150">
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={expanded}
         aria-controls="prediction-panel-body"
-        className="flex w-full items-center justify-between px-3 py-2 text-left text-xs font-semibold text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+        className="flex w-full items-center justify-between px-3 py-2 text-left text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-card)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
       >
         <span>Add a prediction (optional)</span>
         {expanded ? (
-          <ChevronUp className="h-4 w-4 text-slate-600" aria-hidden="true" />
+          <ChevronUp className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
         ) : (
-          <ChevronDown className="h-4 w-4 text-slate-600" aria-hidden="true" />
+          <ChevronDown className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
         )}
       </button>
 
       {expanded && (
-        <div id="prediction-panel-body" className="border-t border-slate-200 p-3">
-          <p className="mb-3 text-xs text-slate-600">
+        <div id="prediction-panel-body" className="border-t border-[var(--border-color)] p-3">
+          <p className="mb-3 text-xs text-[var(--text-secondary)]">
             Predict the first middle check before submitting. Sent with your explanation as one turn.
           </p>
 
@@ -88,7 +88,7 @@ export function PredictionPanel({
             <div>
               <label
                 htmlFor="pred-mid-index"
-                className="block text-xs font-medium text-slate-800"
+                className="block text-xs font-medium text-[var(--text-primary)]"
               >
                 My first mid index
               </label>
@@ -106,14 +106,14 @@ export function PredictionPanel({
                   })
                 }
                 placeholder="0 to 8"
-                className="mt-1 w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600 disabled:bg-slate-100"
+                className="mt-1 w-full rounded border border-[var(--border-color)] bg-[var(--bg-card)] px-2.5 py-1.5 text-sm text-[var(--text-primary)] transition-colors duration-150 placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)] disabled:bg-[var(--bg-secondary)]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="pred-mid-value"
-                className="block text-xs font-medium text-slate-800"
+                className="block text-xs font-medium text-[var(--text-primary)]"
               >
                 Value at that index
               </label>
@@ -129,14 +129,14 @@ export function PredictionPanel({
                   })
                 }
                 placeholder="Array value"
-                className="mt-1 w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600 disabled:bg-slate-100"
+                className="mt-1 w-full rounded border border-[var(--border-color)] bg-[var(--bg-card)] px-2.5 py-1.5 text-sm text-[var(--text-primary)] transition-colors duration-150 placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)] disabled:bg-[var(--bg-secondary)]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="pred-next-action"
-                className="block text-xs font-medium text-slate-800"
+                className="block text-xs font-medium text-[var(--text-primary)]"
               >
                 What happens next
               </label>
@@ -152,7 +152,7 @@ export function PredictionPanel({
                       : null,
                   })
                 }
-                className="mt-1 w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600 disabled:bg-slate-100"
+                className="mt-1 w-full rounded border border-[var(--border-color)] bg-[var(--bg-card)] px-2.5 py-1.5 text-sm text-[var(--text-primary)] transition-colors duration-150 focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)] disabled:bg-[var(--bg-secondary)]"
               >
                 <option value="">Select...</option>
                 <option value="left">Search left half</option>
@@ -164,17 +164,17 @@ export function PredictionPanel({
           </div>
 
           {verification && (
-            <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-slate-200 pt-2.5 text-xs">
+            <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-[var(--border-color)] pt-2.5 text-xs">
               <div className="flex items-center gap-1.5">
-                <span className="text-slate-600">Mid index:</span>
+                <span className="text-[var(--text-secondary)]">Mid index:</span>
                 <PredictionBadge status={verification.firstMidIndex} />
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="text-slate-600">Value:</span>
+                <span className="text-[var(--text-secondary)]">Value:</span>
                 <PredictionBadge status={verification.firstMidValue} />
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="text-slate-600">Next direction:</span>
+                <span className="text-[var(--text-secondary)]">Next direction:</span>
                 <PredictionBadge status={verification.nextAction} />
               </div>
             </div>
