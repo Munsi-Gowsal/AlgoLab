@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Eye, Send } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronUp, Eye, Send } from 'lucide-react';
 import { MAX_MESSAGE_LENGTH } from '../../shared/constants.js';
 import type {
   HistoryMessage,
@@ -8,6 +8,8 @@ import type {
 } from '../../shared/types.js';
 import { PredictionPanel } from './PredictionPanel.js';
 import { CompletionSummary } from './CompletionSummary.js';
+import { IsometricTreeDiagram } from './IsometricTreeDiagram.js';
+import { getConceptualHintDiagram } from './visualDiagrams.js';
 
 interface TutorPanelProps {
   view: TutorView;
@@ -33,14 +35,17 @@ export function TutorPanel({
   const [message, setMessage] = useState('');
   const [predictionExpanded, setPredictionExpanded] = useState(false);
   const [prediction, setPrediction] = useState<PredictionInput>({});
+  const [showInlineDiagram, setShowInlineDiagram] = useState(true);
   const latestTutorRef = useRef<HTMLDivElement | null>(null);
 
   const isCompleted = view.runStatus === 'COMPLETED';
+  const hintDiagram = getConceptualHintDiagram(view.misconceptions);
 
   // Move focus to the newest tutor message after each response (PRD §11 a11y).
   useEffect(() => {
     if (responseVersion > 0 && latestTutorRef.current) {
       latestTutorRef.current.focus();
+      setShowInlineDiagram(true);
     }
   }, [responseVersion]);
 
@@ -143,6 +148,38 @@ export function TutorPanel({
                   AlgoLAB
                 </p>
                 <p className="leading-relaxed whitespace-pre-wrap">{entry.text}</p>
+                {isNewestTutor && !isCompleted && (
+                  <div className="mt-3 border-t border-[var(--border-color)] pt-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowInlineDiagram((prev) => !prev)}
+                      aria-expanded={showInlineDiagram}
+                      className="flex w-full items-center justify-between text-left text-xs font-semibold text-[var(--accent-text)] hover:underline focus:outline-none"
+                    >
+                      <span>Visual concept: {hintDiagram.title}</span>
+                      {showInlineDiagram ? (
+                        <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                    </button>
+                    {showInlineDiagram && (
+                      <div className="mt-2 space-y-1.5">
+                        <IsometricTreeDiagram
+                          nodes={hintDiagram.nodes}
+                          edges={hintDiagram.edges}
+                          callouts={hintDiagram.callouts}
+                          animationKey={`hint-${view.turnCount}`}
+                          compact
+                          ariaLabel={hintDiagram.title}
+                        />
+                        <p className="text-xs text-[var(--text-secondary)]">
+                          {hintDiagram.caption}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })

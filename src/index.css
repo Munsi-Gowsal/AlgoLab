@@ -71,6 +71,74 @@ body {
   transition: background-color 150ms ease, color 150ms ease;
 }
 
+.isometric-grid {
+  background-image:
+    linear-gradient(30deg, var(--border-subtle) 1px, transparent 1px),
+    linear-gradient(150deg, var(--border-subtle) 1px, transparent 1px);
+  background-size: 36px 21px;
+}
+
+@keyframes treeNodeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes treeEdgeDraw {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 180;
+  }
+  to {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes treeCalloutIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes walkthroughEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-walkthrough-enter {
+  animation: walkthroughEnter 280ms ease-out both;
+}
+
+.animate-tree-node {
+  animation: treeNodeIn 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.animate-tree-edge {
+  stroke-dasharray: 180;
+  animation: treeEdgeDraw 360ms ease-out both;
+}
+
+.animate-tree-callout {
+  animation: treeCalloutIn 260ms ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -5,6 +5,7 @@ import { PracticeStrip } from './components/PracticeStrip.js';
 import { ConceptCard } from './components/ConceptCard.js';
 import { TutorPanel } from './components/TutorPanel.js';
 import { ProgressPanel } from './components/ProgressPanel.js';
+import { VisualWalkthrough } from './components/VisualWalkthrough.js';
 
 export function App() {
   const { theme, toggleTheme } = useTheme();
@@ -105,6 +106,13 @@ export function App() {
             />
           </div>
         </div>
+
+        {view.runStatus === 'COMPLETED' && (
+          <VisualWalkthrough
+            solution={view.solution}
+            understandingLabel={view.understandingLabel}
+          />
+        )}
       </main>
     </div>
   );

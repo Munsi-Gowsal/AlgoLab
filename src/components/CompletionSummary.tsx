@@ -41,6 +41,12 @@ export function CompletionSummary({
       </div>
 
       <p className="mt-3 text-sm text-[var(--text-secondary)]">{evidenceNote}</p>
+      <a
+        href="#visual-walkthrough"
+        className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-text)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
+      >
+        View animated decision-tree walkthrough ↓
+      </a>
 
       <div className="mt-4 space-y-3 rounded-md border border-[var(--border-color)] bg-[var(--bg-secondary)] p-3 transition-colors duration-150">
         <h4 className="text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
