@@ -86,9 +86,11 @@ export class GeminiTutorModel implements TutorModel {
     callTimeoutMs: number,
   ): Promise<unknown> {
     if (!this.apiKey) {
+      console.error('[AlgoLAB] GEMINI_API_KEY is missing in environment.');
       throw new GeminiUnavailableError('GEMINI_API_KEY is not configured.');
     }
     if (callTimeoutMs <= 0) {
+      console.error(`[AlgoLAB] AI request deadline exceeded before calling ${modelName}.`);
       throw new GeminiUnavailableError('AI request deadline exceeded.');
     }
 
@@ -126,6 +128,10 @@ export class GeminiTutorModel implements TutorModel {
       });
 
       if (!response.ok) {
+        const errBody = await response.text().catch(() => '');
+        console.error(
+          `[AlgoLAB] Gemini HTTP ${response.status} (model=${modelName}): ${errBody.slice(0, 400)}`,
+        );
         throw new HttpStatusError(
           response.status,
           `Gemini API error: HTTP ${response.status}`,
@@ -275,6 +281,9 @@ export async function runValidatedGeminiTurn(
 
     const parsed = GeminiOutputSchema.safeParse(rawOutput);
     if (!parsed.success) {
+      console.error(
+        `[AlgoLAB] Gemini schema validation failed (attempt=${attempt}): ${formatZodIssues(parsed.error)}`,
+      );
       if (canRetryAfterThis()) {
         repairFeedback = `Schema validation failed: ${formatZodIssues(parsed.error)}. Fix all fields.`;
         continue;
@@ -284,6 +293,9 @@ export async function runValidatedGeminiTurn(
 
     const leakResult = validateGeminiOutputNoLeaks(parsed.data, args.allowed);
     if (!leakResult.ok) {
+      console.error(
+        `[AlgoLAB] Leak filter rejected output (attempt=${attempt}): ${leakResult.violation}`,
+      );
       if (canRetryAfterThis()) {
         repairFeedback = `Leak filter rejected your previous candidate (${leakResult.violation}). Regenerate without revealing any forbidden trace details.`;
         continue;
