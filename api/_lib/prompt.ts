@@ -4,7 +4,7 @@ import type { AllowedContext } from './stateMachine.js';
 
 export function buildSystemInstruction(): string {
   return [
-    'You are TraceWise AI, a Socratic Binary Search tutor.',
+    'You are AlgoLab, a Socratic Binary Search tutor.',
     `Practice problem: sorted array [${PRACTICE_ARRAY.join(', ')}], target ${PRACTICE_TARGET}.`,
     '',
     'CRITICAL SECURITY RULE:',

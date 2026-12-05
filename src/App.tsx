@@ -23,10 +23,10 @@ export function App() {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-blue-600 text-sm font-bold text-white">
-              TW
+              AL
             </span>
             <div>
-              <h1 className="text-base font-bold text-slate-900">TraceWise AI</h1>
+              <h1 className="text-base font-bold text-slate-900">AlgoLab</h1>
               <p className="text-xs text-slate-600">
                 Binary Search · Teach, Don’t Tell
               </p>

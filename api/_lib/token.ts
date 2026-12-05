@@ -31,7 +31,7 @@ export interface SessionTokenPayload {
   prediction_verification: PredictionVerification | null;
 }
 
-const DEV_FALLBACK_SECRET = 'tracewise-dev-only-secret-do-not-use-in-prod-32bytes';
+const DEV_FALLBACK_SECRET = 'algolab-dev-only-secret-do-not-use-in-prod-32bytes';
 
 export function getSessionSecret(): string {
   const secret = process.env.SESSION_SECRET;
@@ -62,7 +62,7 @@ function canonicalizePrediction(
 export function computeHistoryHash(history: HistoryMessage[]): string {
   let chain = crypto
     .createHash('sha256')
-    .update('tracewise:history:v1')
+    .update('algolab:history:v1')
     .digest('hex');
 
   for (const entry of history) {

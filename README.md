@@ -1,8 +1,8 @@
-# TraceWise AI — Binary Search Socratic Tutor
+# AlgoLab — Binary Search Socratic Tutor
 
 **Diagnose. Predict. Verify. Reflect. Teach, Don't Tell.**
 
-TraceWise AI is a Gemini-powered Binary Search tutor that teaches instead of telling. Learners explain how to find `31` in `[3, 8, 12, 17, 23, 31, 38, 42, 56]`; Gemini diagnoses the specific misconception (sorted input, middle index, boundary update, stopping condition) and writes a targeted Socratic hint. A secure serverless backend enforces the three-turn, two-hint, one-clarification limits with a signed session token, so prompt wording is never the only safeguard. Gemini's structured output is validated with Zod, and a deterministic TypeScript validator independently verifies traces and optional predictions, so wrong claims are never shown as verified. Prompt-injection attempts consume a turn without leaking hints or the solution. Each run ends with an understanding label and an evidence-based Learning DNA summary with one next step. The API key stays server-side; no accounts or personal data.
+AlgoLab is a Gemini-powered Socratic Binary Search tutor that teaches instead of telling. Learners explain how to find `31` in `[3, 8, 12, 17, 23, 31, 38, 42, 56]`; Gemini diagnoses the specific misconception (sorted input, middle index, boundary update, stopping condition) and writes a targeted Socratic hint. A secure serverless backend enforces the three-turn, two-hint, one-clarification limits with a signed session token, so prompt wording is never the only safeguard. Gemini's structured output is validated with Zod, and a deterministic TypeScript validator independently verifies traces and optional predictions, so wrong claims are never shown as verified. Prompt-injection attempts consume a turn without leaking hints or the solution. Each run ends with an understanding label and an evidence-based Learning DNA summary with one next step. The API key stays server-side; no accounts or personal data.
 
 ## Tech Stack
 

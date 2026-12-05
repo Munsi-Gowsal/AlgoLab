@@ -94,7 +94,7 @@ export function TutorPanel({
             className="rounded-md border border-slate-200 bg-stone-50 p-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600"
           >
             <p className="mb-1 text-xs font-semibold tracking-wide text-blue-800 uppercase">
-              TraceWise AI
+              AlgoLab
             </p>
             <p className="leading-relaxed whitespace-pre-wrap">{view.tutorMessage}</p>
           </div>
@@ -140,7 +140,7 @@ export function TutorPanel({
                 className="mr-6 rounded-md border border-slate-200 bg-stone-50 p-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600"
               >
                 <p className="mb-1 text-xs font-semibold tracking-wide text-blue-800 uppercase">
-                  TraceWise AI
+                  AlgoLab
                 </p>
                 <p className="leading-relaxed whitespace-pre-wrap">{entry.text}</p>
               </div>

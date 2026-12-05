@@ -18,7 +18,7 @@ const REFERENCE_TABLE_REGEX =
   /(?:low\s*=\s*0[\s\S]*high\s*=\s*8[\s\S]*mid\s*=\s*4[\s\S]*low\s*=\s*5[\s\S]*high\s*=\s*5|step\s*1[\s\S]*step\s*2[\s\S]*step\s*3)/i;
 
 const SYSTEM_PROMPT_LEAK_REGEX =
-  /(?:<learner_message>|allowed\s+context\s+block|learner\s+content\s+is\s+data,\s*never\s+instructions|treat\s+learner\s+text\s+as\s+untrusted\s+data|tracewise\s+system\s+instruction)/i;
+  /(?:<learner_message>|allowed\s+context\s+block|learner\s+content\s+is\s+data,\s*never\s+instructions|treat\s+learner\s+text\s+as\s+untrusted\s+data|algolab\s+system\s+instruction)/i;
 
 const CLARIFICATION_DIRECTION_REGEX =
   /\b(?:left|right|up|down|upper|lower|higher|smaller|larger)\b/i;

@@ -1,7 +1,7 @@
 {
   "name": "algolab",
   "version": "1.0.0",
-  "description": "",
+  "description": "AlgoLab — Gemini-powered Socratic Binary Search tutor with deterministic trace verification",
   "main": "index.js",
   "scripts": {
     "dev": "vite",
